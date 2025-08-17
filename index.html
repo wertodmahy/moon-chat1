@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moon Chat 🌙 - دردشة حقيقية</title>
+  <style>
+    :root {
+      --primary: #6a5acd;
+      --secondary: #9370db;
+      --light: #f8f9fa;
+      --dark: #343a40;
+      --danger: #dc3545;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: white;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    h1 {
+      text-align: center;
+      color: white;
+      margin-bottom: 10px;
+      font-size: 2rem;
+    }
+    
+    #status {
+      text-align: center;
+      margin-bottom: 20px;
+      color: rgba(255, 255, 255, 0.8);
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    input {
+      width: 100%;
+      padding: 12px 15px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      font-size: 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      margin-bottom: 10px;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.2);
+    }
+    
+    input::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+    }
+    
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin: 5px 0;
+      width: 100%;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(to right, var(--primary), var(--secondary));
+      color: white;
+    }
+    
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+    }
+    
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+    
+    .btn:active {
+      transform: translateY(0);
+    }
+    
+    #chat {
+      display: none;
+    }
+    
+    .messages-container {
+      height: 300px;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--primary) transparent;
+    }
+    
+    .messages-container::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    .messages-container::-webkit-scrollbar-thumb {
+      background-color: var(--primary);
+      border-radius: 4px;
+    }
+    
+    #messages {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    
+    #messages li {
+      padding: 10px 15px;
+      margin-bottom: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      animation: fadeIn 0.3s ease;
+    }
+    
+    .message-sender {
+      font-weight: bold;
+      color: var(--secondary);
+      margin-bottom: 5px;
+      font-size: 0.9rem;
+    }
+    
+    .message-text {
+      font-size: 1rem;
+    }
+    
+    .message-time {
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.6);
+      text-align: left;
+      direction: ltr;
+    }
+    
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 1s ease-in-out infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+  <!-- Firebase SDKs -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    // إعدادات Firebase من الكود الأصلي
+    const firebaseConfig = {
+      apiKey: "AIzaSyAnCpK4-1WVbeSeCo1WBZxn7vMWns4b8Kc",
+      authDomain: "moon-chat-b3f2b.firebaseapp.com",
+      projectId: "moon-chat-b3f2b",
+      storageBucket: "moon-chat-b3f2b.appspot.com",
+      messagingSenderId: "1022371600079",
+      appId: "1:1022371600079:web:6d583eca084377f70049ba",
+      measurementId: "G-XBFNNMCW3T"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const status = document.getElementById("status");
+    const authDiv = document.getElementById("authDiv");
+    const chatDiv = document.getElementById("chat");
+    const messagesList = document.getElementById("messages");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const msgInput = document.getElementById("msg");
+
+    // تحديث حالة المستخدم
+    onAuthStateChanged(auth, user => {
+      if (user) {
+        status.textContent = `مرحباً ${user.email.split('@')[0]}!`;
+        authDiv.style.display = "none";
+        chatDiv.style.display = "block";
+        loadMessages();
+        msgInput.focus();
+      } else {
+        status.textContent = "سجل دخولك لتبدأ الدردشة";
+        authDiv.style.display = "block";
+        chatDiv.style.display = "none";
+        emailInput.focus();
+      }
+    });
+
+    // تسجيل جديد
+    async function register() {
+      const email = emailInput.value;
+      const password = passwordInput.value;
+      
+      if (!email || !password) {
+        alert("الرجاء إدخال البريد الإلكتروني وكلمة المرور");
+        return;
+      }
+      
+      const btn = document.getElementById("registerBtn");
+      const originalText = btn.textContent;
+      
+      try {
+        btn.innerHTML = '<span class="loading"></span> جاري التسجيل...';
+        btn.disabled = true;
+        
+        await createUserWithEmailAndPassword(auth, email, password);
+        alert("تم إنشاء الحساب بنجاح ✅");
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    // تسجيل دخول
+    async function login() {
+      const email = emailInput.value;
+      const password = passwordInput.value;
+      
+      if (!email || !password) {
+        alert("الرجاء إدخال البريد الإلكتروني وكلمة المرور");
+        return;
+      }
+      
+      const btn = document.getElementById("loginBtn");
+      const originalText = btn.textContent;
+      
+      try {
+        btn.innerHTML = '<span class="loading"></span> جاري تسجيل الدخول...';
+        btn.disabled = true;
+        
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    // تسجيل خروج
+    async function logout() {
+      try {
+        await signOut(auth);
+      } catch (err) {
+        console.error("خطأ في تسجيل الخروج:", err);
+      }
+    }
+
+    // إرسال رسالة
+    async function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+      
+      const btn = document.getElementById("sendBtn");
+      const originalText = btn.textContent;
+      
+      try {
+        btn.innerHTML = '<span class="loading"></span>';
+        btn.disabled = true;
+        
+        await addDoc(collection(db, "messages"), {
+          text,
+          email: auth.currentUser.email,
+          timestamp: serverTimestamp()
+        });
+        
+        msgInput.value = "";
+      } catch (err) {
+        console.error("خطأ في إرسال الرسالة:", err);
+        alert("حدث خطأ أثناء إرسال الرسالة");
+      } finally {
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    // عرض الرسائل مباشرة
+    function loadMessages() {
+      const q = query(collection(db, "messages"), orderBy("timestamp"));
+      
+      onSnapshot(q, snapshot => {
+        messagesList.innerHTML = "";
+        
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          const li = document.createElement("li");
+          
+          const sender = document.createElement("div");
+          sender.className = "message-sender";
+          sender.textContent = data.email.split('@')[0];
+          
+          const text = document.createElement("div");
+          text.className = "message-text";
+          text.textContent = data.text;
+          
+          const time = document.createElement("div");
+          time.className = "message-time";
+          time.textContent = data.timestamp?.toDate()?.toLocaleTimeString() || "الآن";
+          
+          li.appendChild(sender);
+          li.appendChild(text);
+          li.appendChild(time);
+          messagesList.appendChild(li);
+        });
+        
+        // التمرير إلى آخر رسالة
+        messagesList.scrollTop = messagesList.scrollHeight;
+      });
+    }
+
+    // إرسال بالضغط على Enter
+    function handleKeyPress(e, action) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (action === 'login') login();
+        else if (action === 'register') register();
+        else if (action === 'send') sendMessage();
+      }
+    }
+
+    window.register = register;
+    window.login = login;
+    window.logout = logout;
+    window.sendMessage = sendMessage;
+    window.handleKeyPress = handleKeyPress;
+  </script>
+</head>
+<body>
+  <div class="container">
+    <h1>Moon Chat 🌙</h1>
+    <p id="status">سجل دخولك لتبدأ الدردشة</p>
+
+    <div id="authDiv">
+      <div class="form-group">
+        <input type="email" id="email" placeholder="البريد الإلكتروني" onkeypress="handleKeyPress(event, 'login')">
+      </div>
+      <div class="form-group">
+        <input type="password" id="password" placeholder="كلمة المرور" onkeypress="handleKeyPress(event, 'login')">
+      </div>
+      <button id="loginBtn" class="btn btn-primary" onclick="login()">تسجيل دخول</button>
+      <button id="registerBtn" class="btn btn-secondary" onclick="register()">تسجيل جديد</button>
+    </div>
+
+    <div id="chat">
+      <div class="messages-container">
+        <ul id="messages"></ul>
+      </div>
+      <div class="input-group">
+        <input type="text" id="msg" placeholder="اكتب رسالتك هنا..." onkeypress="handleKeyPress(event, 'send')">
+        <button id="sendBtn" class="btn btn-primary" onclick="sendMessage()">إرسال</button>
+      </div>
+      <button class="btn btn-danger" onclick="logout()">تسجيل خروج</button>
+    </div>
+  </div>
+</body>
+</html>
